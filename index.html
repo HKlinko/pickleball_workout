@@ -72,7 +72,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 .top{display:flex;flex-direction:column;gap:10px}
 .date{font-size:14px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 h1{font-family:var(--font-display);font-weight:700;font-size:34px;line-height:1.05;text-wrap:balance}
-.days{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.days{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .days button{
   min-height:46px;padding:0;border:1px solid var(--line);border-radius:10px;
   background:var(--surface);color:var(--muted);font-weight:600;font-size:15px;
@@ -97,6 +97,8 @@ h1{font-family:var(--font-display);font-weight:700;font-size:34px;line-height:1.
 #test{flex:none;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:transparent;font-size:15px;font-weight:600}
 #alarmhelp{font-size:14px;color:var(--muted)}
 
+#smode{flex:none}
+.note{font-size:14px;color:var(--muted)}
 .area{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:8px 2px 0;border-top:2px solid var(--ink)}
 .area h3{font-family:var(--font-display);font-weight:700;font-size:22px;line-height:1.1;text-transform:uppercase;letter-spacing:.04em}
 .area span{font-size:14px;font-weight:600;color:var(--muted);text-align:right}
@@ -222,7 +224,7 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
     <p class="focus" id="focus"></p>
     <div class="bar" aria-hidden="true"><span id="pfill"></span></div>
     <p id="ptext"></p>
-    <p class="how">Enter your weight and reps, then tap Log set. The 90 second rest timer starts on its own. Stop every set short of failure. Each exercise shows today's target, built from your last session.</p>
+    <p class="how" id="how"></p>
   </header>
 
   <section class="alarm" aria-label="Alarm sound">
@@ -352,6 +354,30 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
     'fri:dbrow':     { w: 40, est: false }
   };
 
+  /* ---------- Night stretch: Hunter's Daily Essentials, Stretching tab (10:00 pm, about 18 minutes) ---------- */
+  // segs: timed holds, run one after another with a short get-set gap before each. null = not timed.
+  // short: part of the plan's short version (lines 1, 2, 4, 10 and 11).
+  var OI = 'https://orthoinfo.aaos.org/en/recovery/';
+  var HP = 'https://www.thedinkpickleball.com/hayden-patriquins-10-minute-hi-routine/';
+  var GET_SET_SEC = 5;
+  function T(id, name, aim, segs, between, url, isShort) {
+    return { id: id, name: name, aim: aim, segs: segs, between: between, url: url, short: isShort };
+  }
+  var SIDES45 = [['First side', 45], ['Second side', 45]];
+  var STRETCHES = [
+    T('heelstraight', 'Heel cord stretch, back knee straight', '45 sec per side', SIDES45, 'Switch sides', OI + 'foot-and-ankle-conditioning-program/', true),
+    T('heelbent',     'Heel cord stretch with bent knee',      '45 sec per side', SIDES45, 'Switch sides', OI + 'foot-and-ankle-conditioning-program/', true),
+    T('flow',         'Downward dog, leg kick-over, pigeon flow', '3 rounds, pigeon on each side', null, '', HP, false),
+    T('switch9090',   '90/90 hip switches',                    'About 1 minute', [['Keep switching', 60]], '', HP, true),
+    T('lift9090',     '90/90 lift-offs',                       'A few per side', null, '', HP, false),
+    T('rockback',     'Half-kneeling adductor rock-backs',     '8 per side', null, '', HP, false),
+    T('frog',         'Frog stretch',                          'A few slow reps', null, '', HP, false),
+    T('hamstring',    'Supine hamstring stretch',              '45 sec per side', SIDES45, 'Switch sides', OI + 'hip-conditioning-program/', false),
+    T('rotation',     'Sitting rotation stretch',              '30 sec per side', [['First side', 30], ['Second side', 30]], 'Switch sides', OI + 'spine-conditioning-program/', false),
+    T('crossover',    'Crossover arm stretch, paddle arm',     '3 holds of 30 sec', [['Hold 1 of 3', 30], ['Hold 2 of 3', 30], ['Hold 3 of 3', 30]], 'Relax, then go again', OI + 'rotator-cuff-and-shoulder-conditioning-program/', true),
+    T('forearm',      'Forearm extensor stretch, paddle arm',  '45 sec. Palm down, elbow straight, wrist bent down', [['Hold', 45]], '', 'https://www.world.tennis/en/news-and-media/articles/injury-clinic-tennis-elbow/', true)
+  ];
+
   var DAY_BY_ID = {};
   DAYS.forEach(function (d) { DAY_BY_ID[d.id] = d; });
   var DOW = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -376,7 +402,9 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
   var hist = { list: [] };                 // finished workouts, newest first
   var timer = null;                        // { end, total, rung }
   var prev = null;                         // the last earlier session of the active day: { date, logs }
-  var settings = { sound: 'loud' };
+  var settings = { sound: 'loud', shortStretch: false };
+  var view = 'gym';                        // 'gym' (Mon / Wed / Fri tabs) or 'stretch' (night stretch tab)
+  var sState = { done: {}, started: null, finished: null };   // tonight's stretches
 
   function readJSON(key) {
     try {
@@ -432,6 +460,28 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
     if (hs && Array.isArray(hs.list)) hist.list = hs.list;
     var s = readJSON('pw-settings');
     if (s && (s.sound === 'loud' || s.sound === 'mix' || s.sound === 'off')) settings.sound = s.sound;
+    if (s && s.shortStretch === true) settings.shortStretch = true;
+    if (timer && timer.kind === 'hold' && Date.now() - timer.end > 60000) timer = null;   // a hold left over from earlier
+    var so = readJSON('pw-stretch:' + today);
+    sState = {
+      done: (so && so.done && typeof so.done === 'object') ? so.done : {},
+      started: (so && typeof so.started === 'number') ? so.started : null,
+      finished: (so && typeof so.finished === 'number') ? so.finished : null
+    };
+  }
+
+  function saveStretch() { writeJSON('pw-stretch:' + today, sState); if (sState.finished) syncStretchHistory(); }
+  function sList() { return settings.shortStretch ? STRETCHES.filter(function (s) { return s.short; }) : STRETCHES; }
+  function sTotal() { return sList().length; }
+  function sDone() { return sList().filter(function (s) { return !!sState.done[s.id]; }).length; }
+  function stretchById(id) {
+    for (var i = 0; i < STRETCHES.length; i++) { if (STRETCHES[i].id === id) return STRETCHES[i]; }
+    return null;
+  }
+  function currentStretch() {
+    var l = sList();
+    for (var i = 0; i < l.length; i++) { if (!sState.done[l[i].id]) return l[i]; }
+    return null;
   }
 
   function items() {
@@ -551,13 +601,131 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
   var ptext = document.getElementById('ptext');
   document.getElementById('datel').textContent = 'Today is ' + todayLabel;
 
+  var howEl = document.getElementById('how');
+  var HOW_GYM = "Enter your weight and reps, then tap Log set. The 90 second rest timer starts on its own. Stop every set short of failure. Each exercise shows today's target, built from your last session.";
+  var HOW_STRETCH = 'Tap Start hold timer, get into position, and hold until the beeps. The timer runs each side for you. Stretches without a timer are done by feel: tap Done when you finish.';
+
   function renderTabs() {
     daysEl.innerHTML = DAYS.map(function (d) {
-      var on = d.id === activeDay;
+      var on = view === 'gym' && d.id === activeDay;
       return '<button type="button" data-day="' + d.id + '" class="' + (on ? 'on' : '') + (d.id === todayId ? ' today' : '') +
         '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + d.name + (d.id === todayId ? ', today' : '') + '">' +
         '<span>' + d.short + '</span><span class="dot" aria-hidden="true"></span></button>';
-    }).join('');
+    }).join('') +
+      '<button type="button" data-day="stretch" class="' + (view === 'stretch' ? 'on' : '') + '" aria-pressed="' + (view === 'stretch' ? 'true' : 'false') +
+      '" aria-label="Night stretch"><span>Stretch</span><span class="dot" aria-hidden="true"></span></button>';
+  }
+
+  /* ---------- Night stretch view ---------- */
+  function stretchCardHTML(s, cur) {
+    var done = !!sState.done[s.id];
+    var running = !!(timer && timer.kind === 'hold' && timer.sid === s.id);
+    var line = STRETCHES.indexOf(s) + 1;
+    var total = 0, i;
+    if (s.segs) for (i = 0; i < s.segs.length; i++) total += s.segs[i][1];
+    var h = '';
+    h += '<section class="card' + (done ? ' done' : '') + (cur && cur.id === s.id ? ' current' : '') + '" id="card-' + s.id + '">';
+    h += '<div class="chead"><div class="ctitle">';
+    h += '<span class="tag">Stretch ' + line + ' of ' + STRETCHES.length + '</span>';
+    h += '<h2>' + esc(s.name) + '</h2>';
+    h += '<p class="target"><b>' + esc(s.aim) + '</b></p>';
+    h += '</div><span class="pill">' + (done ? 'Done' : (s.segs ? fmtTime(total) : 'No timer')) + '</span></div>';
+    h += '<a class="demo" href="' + esc(s.url) + '" target="_blank" rel="noopener noreferrer">See how it is done ↗</a>';
+    if (s.segs) {
+      h += '<ol class="sets">';
+      for (i = 0; i < s.segs.length; i++) {
+        var got = done || (running && (i < timer.seg));
+        h += '<li class="set' + (got ? ' filled' : '') + '">' + esc(s.segs[i][0]) + ' · ' + s.segs[i][1] + ' sec</li>';
+      }
+      h += '</ol>';
+      h += '<div class="actions"><button type="button" class="log" data-act="hold" data-ex="' + s.id + '">' +
+        (running ? 'Restart timer' : (done ? 'Hold again' : 'Start hold timer')) + '</button>';
+      h += done ? '<button type="button" class="undo" data-act="sundo" data-ex="' + s.id + '">Undo</button>'
+                : '<button type="button" class="undo" data-act="sdone" data-ex="' + s.id + '">Mark done</button>';
+      h += '</div>';
+    } else {
+      h += '<p class="note">Not timed. Go by feel.</p>';
+      h += '<div class="actions">' + (done
+        ? '<button type="button" class="undo" data-act="sundo" data-ex="' + s.id + '">Undo</button>'
+        : '<button type="button" class="log" data-act="sdone" data-ex="' + s.id + '">Done</button>') + '</div>';
+    }
+    h += '</section>';
+    return h;
+  }
+  function renderStretch() {
+    var list = sList();
+    var cur = sState.finished ? null : currentStretch();
+    var h = '';
+    h += '<div class="area"><h3>Night stretch</h3><span>' + (settings.shortStretch ? '5 stretches, short version' : '11 stretches, about 18 min') + '</span></div>';
+    h += '<div class="seg" id="smode" role="group" aria-label="Routine length">' +
+      '<button type="button" data-act="smode" data-v="full" class="' + (settings.shortStretch ? '' : 'on') + '" aria-pressed="' + (settings.shortStretch ? 'false' : 'true') + '">Full routine</button>' +
+      '<button type="button" data-act="smode" data-v="short" class="' + (settings.shortStretch ? 'on' : '') + '" aria-pressed="' + (settings.shortStretch ? 'true' : 'false') + '">Short version</button></div>';
+    list.forEach(function (s) { h += stretchCardHTML(s, cur); });
+    listEl.innerHTML = h;
+    focusEl.textContent = 'Night stretch: calves, hips, hamstrings, upper back, shoulder, forearm';
+    howEl.textContent = HOW_STRETCH;
+    var done = sDone(), total = sTotal();
+    pfill.style.width = (total ? Math.round(done / total * 100) : 0) + '%';
+    if (sState.finished) ptext.textContent = 'Stretching finished at ' + fmtClock(sState.finished) + '. ' + done + ' of ' + total + ' stretches done.';
+    else ptext.textContent = done >= total ? 'All ' + total + ' stretches done. Tap Finish stretching at the bottom.' : done + ' of ' + total + ' stretches done';
+    renderFinish();
+  }
+  function startHold(id) {
+    primeAudio();
+    var s = stretchById(id);
+    if (!s || !s.segs) return;
+    if (!sState.started) { sState.started = Date.now(); saveStretch(); }
+    timer = { kind: 'hold', sid: id, seg: 0, phase: 'ready', end: Date.now() + GET_SET_SEC * 1000, total: GET_SET_SEC, rung: false };
+    saveTimer();
+    if (view === 'stretch') render();
+    tick();
+  }
+  // Moves a running hold to its next phase: get set -> hold -> (next side: get set -> hold) -> done.
+  function advanceHold(quiet) {
+    var t = timer;
+    var s = t ? stretchById(t.sid) : null;
+    if (!t || !s || !s.segs || !s.segs[t.seg]) { timer = null; saveTimer(); return; }
+    if (t.phase === 'ready') {
+      t.phase = 'hold';
+      t.total = s.segs[t.seg][1];
+      t.end = Date.now() + t.total * 1000;
+      if (!quiet) cue('start');
+    } else if (t.seg + 1 < s.segs.length) {
+      t.seg += 1;
+      t.phase = 'ready';
+      t.total = GET_SET_SEC;
+      t.end = Date.now() + GET_SET_SEC * 1000;
+      if (!quiet) cue('end');
+    } else {
+      timer = null;
+      saveTimer();
+      sState.done[s.id] = true;
+      saveStretch();
+      if (!quiet) cue('done');
+      if (view === 'stretch') {
+        render();
+        var nx = currentStretch();
+        try { if (nx) document.getElementById('card-' + nx.id).scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { /* ignore */ }
+      }
+      return;
+    }
+    saveTimer();
+    if (view === 'stretch') render();
+  }
+  function markStretch(id, done) {
+    var s = stretchById(id);
+    if (!s) return;
+    if (done) {
+      sState.done[id] = true;
+      if (!sState.started) sState.started = Date.now();
+      if (timer && timer.kind === 'hold' && timer.sid === id) { timer = null; saveTimer(); }
+    } else {
+      delete sState.done[id];
+    }
+    saveStretch();
+    if (sState.finished) syncStretchHistory();
+    render();
+    tick();
   }
 
   function cardHTML(ex, index, cur) {
@@ -616,6 +784,8 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
   }
 
   function render() {
+    if (view === 'stretch') { renderStretch(); return; }
+    howEl.textContent = HOW_GYM;
     var day = DAY_BY_ID[activeDay];
     var cur = state.finished ? null : currentEx();
     var n = 0;
@@ -731,6 +901,15 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
     if (act === 'log') logSet(b.getAttribute('data-ex'));
     else if (act === 'undo') undo(b.getAttribute('data-ex'));
     else if (act === 'step') step(b.getAttribute('data-for'), parseFloat(b.getAttribute('data-d')));
+    else if (act === 'hold') startHold(b.getAttribute('data-ex'));
+    else if (act === 'sdone') markStretch(b.getAttribute('data-ex'), true);
+    else if (act === 'sundo') markStretch(b.getAttribute('data-ex'), false);
+    else if (act === 'smode') {
+      settings.shortStretch = b.getAttribute('data-v') === 'short';
+      writeJSON('pw-settings', settings);
+      if (sState.finished) syncStretchHistory();
+      render();
+    }
   });
   listEl.addEventListener('input', function (ev) {
     if (ev.target && ev.target.tagName === 'INPUT') storeInput(ev.target);
@@ -739,12 +918,18 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
     var b = ev.target.closest ? ev.target.closest('button[data-day]') : null;
     if (!b) return;
     var id = b.getAttribute('data-day');
-    if (!DAY_BY_ID[id] || id === activeDay) return;
-    activeDay = id;
-    loadDay(activeDay);
+    if (id === 'stretch') {
+      if (view === 'stretch') return;
+      view = 'stretch';
+    } else {
+      if (!DAY_BY_ID[id] || (view === 'gym' && id === activeDay)) return;
+      view = 'gym';
+      if (id !== activeDay) { activeDay = id; loadDay(activeDay); }
+    }
     renderTabs();
     render();
     tick();
+    try { window.scrollTo(0, 0); } catch (e) { /* ignore */ }
   });
 
   /* ---------- Rest timer ---------- */
@@ -769,6 +954,7 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
     syncWake();
     var t = timer;
     if (!t) { timerEl.hidden = true; return; }
+    if (t.kind === 'hold') { tickHold(); return; }
     var msLeft = t.end - Date.now();
     if (msLeft <= -OVER_HOLD_MS) { timer = null; saveTimer(); timerEl.hidden = true; syncWake(); return; }
     timerEl.hidden = false;
@@ -787,12 +973,41 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
       tfill.style.width = Math.max(0, Math.min(100, msLeft / (t.total * 1000) * 100)) + '%';
     }
   }
+  function tickHold() {
+    var t = timer;
+    if (t.end - Date.now() <= 0) {
+      advanceHold(false);
+      t = timer;
+      if (!t) { timerEl.hidden = true; syncWake(); return; }
+    }
+    var s = stretchById(t.sid);
+    if (!s || !s.segs || !s.segs[t.seg]) { timer = null; saveTimer(); timerEl.hidden = true; return; }
+    var msLeft = Math.max(0, t.end - Date.now());
+    timerEl.hidden = false;
+    timerEl.classList.remove('over');
+    tlabel.textContent = t.phase === 'hold' ? 'Hold' : (t.seg === 0 ? 'Get into position' : (s.between || 'Get set'));
+    ttime.textContent = fmtTime(Math.ceil(msLeft / 1000));
+    tfill.style.width = Math.max(0, Math.min(100, msLeft / (t.total * 1000) * 100)) + '%';
+    tnext.textContent = s.name + (s.segs.length > 1 ? ' · ' + s.segs[t.seg][0] : '');
+  }
   timerEl.addEventListener('click', function (ev) {
     var b = ev.target.closest ? ev.target.closest('button[data-t]') : null;
     if (!b) return;
     primeAudio();
     var v = b.getAttribute('data-t');
     var t = timer;
+    if (t && t.kind === 'hold') {
+      if (v === 'skip') { advanceHold(true); tick(); return; }
+      var hd = parseInt(v, 10) * 1000;
+      var hNow = Date.now();
+      var hLeft = Math.max(0, t.end - hNow) + hd;
+      if (hLeft <= 0) { advanceHold(true); tick(); return; }
+      t.end = hNow + hLeft;
+      if (hLeft / 1000 > t.total) t.total = Math.ceil(hLeft / 1000);
+      saveTimer();
+      tick();
+      return;
+    }
     if (v === 'skip' || !t) { timer = null; saveTimer(); tick(); return; }
     var d = parseInt(v, 10) * 1000;
     var nowMs = Date.now();
@@ -846,10 +1061,20 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
       if (actx.state !== 'running') { var p = actx.resume(); if (p && p.catch) p.catch(function () {}); }
     } catch (e) { /* audio refused: the timer still works on screen */ }
   }
-  function playBeeps() {
+  function playBeeps() { playTones([880, 1175, 880, 1175, 880, 1175]); }
+  // Short cues for the stretch timer: one high beep = start holding, two = side done, three rising = stretch done.
+  function cue(kind) {
+    if (settings.sound === 'off' || !actx) return;
+    var f = kind === 'start' ? [1175] : (kind === 'end' ? [880, 880] : [880, 1175, 1568]);
+    try {
+      if (actx.state === 'running') { playTones(f); return; }
+      var p = actx.resume();
+      if (p && p.then) p.then(function () { playTones(f); }, function () {});
+    } catch (e) { /* ignore */ }
+  }
+  function playTones(freqs) {
     try {
       var t0 = actx.currentTime + 0.03;
-      var freqs = [880, 1175, 880, 1175, 880, 1175];
       for (var i = 0; i < freqs.length; i++) {
         var o = actx.createOscillator(), g = actx.createGain();
         var at = t0 + i * 0.24;
@@ -931,25 +1156,67 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
     hist.list = list.slice(0, 60);
     writeJSON('pw-history', hist);
   }
+  function syncStretchHistory() {
+    var key = 'stretch:' + today;
+    var list = hist.list.filter(function (x) { return x && x.key !== key; });
+    if (sState.finished) {
+      list.push({
+        key: key, label: todayLabel, focus: 'Night stretch', unit: 'stretches', at: sState.finished,
+        done: sDone(), total: sTotal(),
+        mins: sState.started ? Math.max(1, Math.round((sState.finished - sState.started) / 60000)) : null
+      });
+    }
+    list.sort(function (a, b) { return b.at - a.at; });
+    hist.list = list.slice(0, 60);
+    writeJSON('pw-history', hist);
+  }
+  function finishStretchClick() {
+    if (sState.finished) {           // reopen
+      sState.finished = null;
+      saveStretch();
+      syncStretchHistory();
+      render();
+      return;
+    }
+    if (sDone() === 0) { finishMsg.textContent = 'Do at least one stretch before finishing.'; return; }
+    var left = sTotal() - sDone();
+    if (left > 0 && !finishArmed) {
+      finishArmed = true;
+      finishBtn.textContent = left + (left === 1 ? ' stretch' : ' stretches') + ' left. Tap again to finish';
+      finishTimer = setTimeout(function () { finishArmed = false; finishBtn.textContent = 'Finish stretching'; }, 3500);
+      return;
+    }
+    sState.finished = Date.now();
+    if (timer && timer.kind === 'hold') { timer = null; saveTimer(); }
+    saveStretch();
+    render();
+    tick();
+  }
   function renderFinish() {
     if (finishTimer) { clearTimeout(finishTimer); finishTimer = null; }
     finishArmed = false;
-    if (state.finished) {
-      var mins = state.started ? Math.max(1, Math.round((state.finished - state.started) / 60000)) : null;
-      finishBtn.textContent = 'Reopen workout';
+    var isS = view === 'stretch';
+    var fin = isS ? sState.finished : state.finished;
+    var began = isS ? sState.started : state.started;
+    if (fin) {
+      var mins = began ? Math.max(1, Math.round((fin - began) / 60000)) : null;
+      finishBtn.textContent = isS ? 'Reopen stretching' : 'Reopen workout';
       finishBtn.className = 'finishbtn done';
-      finishMsg.textContent = 'Finished at ' + fmtClock(state.finished) + '. ' + totalDone() + ' of ' + totalTarget() + ' sets logged' + (mins ? ' in ' + mins + ' min' : '') + '.';
+      finishMsg.textContent = 'Finished at ' + fmtClock(fin) + '. ' +
+        (isS ? sDone() + ' of ' + sTotal() + ' stretches done' : totalDone() + ' of ' + totalTarget() + ' sets logged') +
+        (mins ? ' in ' + mins + ' min' : '') + '.';
     } else {
-      finishBtn.textContent = 'Finish workout';
+      finishBtn.textContent = isS ? 'Finish stretching' : 'Finish workout';
       finishBtn.className = 'finishbtn';
       finishMsg.textContent = '';
     }
     var rows = hist.list.slice(0, 6).map(function (x) {
-      return '<span>' + esc(x.label) + ' · ' + esc(x.focus) + ' · ' + x.done + ' of ' + x.total + ' sets' + (x.mins ? ' · ' + x.mins + ' min' : '') + '</span>';
+      return '<span>' + esc(x.label) + ' · ' + esc(x.focus) + ' · ' + x.done + ' of ' + x.total + ' ' + (x.unit === 'stretches' ? 'stretches' : 'sets') + (x.mins ? ' · ' + x.mins + ' min' : '') + '</span>';
     });
     historyEl.innerHTML = rows.length ? '<b>Finished workouts</b>' + rows.join('') : '';
   }
   finishBtn.addEventListener('click', function () {
+    if (view === 'stretch') { finishStretchClick(); return; }
     if (state.finished) {            // reopen
       state.finished = null;
       saveDay();
@@ -995,9 +1262,14 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
     });
     return lines.join('\n');
   }
+  function stretchText() {
+    var lines = ['Night stretch, ' + todayLabel + ': ' + sDone() + ' of ' + sTotal() + ' stretches done'];
+    sList().forEach(function (s) { lines.push((sState.done[s.id] ? 'Done: ' : 'Not done: ') + s.name + ' (' + s.aim + ')'); });
+    return lines.join('\n');
+  }
   copyBtn.addEventListener('click', function () {
-    if (!anyLogged()) { footSay('Nothing logged yet.'); return; }
-    var text = logText();
+    if (view === 'stretch' ? sDone() === 0 : !anyLogged()) { footSay('Nothing logged yet.'); return; }
+    var text = view === 'stretch' ? stretchText() : logText();
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(
@@ -1017,6 +1289,16 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
     if (clearTimer) clearTimeout(clearTimer);
     clearArmed = false;
     clearBtn.textContent = 'Clear log';
+    if (view === 'stretch') {
+      sState = { done: {}, started: null, finished: null };
+      if (timer && timer.kind === 'hold') { timer = null; saveTimer(); }
+      saveStretch();
+      syncStretchHistory();
+      render();
+      tick();
+      footSay("Tonight's stretches cleared.");
+      return;
+    }
     state = { logs: {}, inputs: {}, started: null, finished: null };
     timer = null;
     saveTimer();
@@ -1050,6 +1332,7 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
     } catch (e) { /* storage unavailable */ }
   })();
   loadDay(activeDay);
+  if (now.getHours() >= 19 || now.getHours() < 4) view = 'stretch';   // evenings open on the night stretch
   applySession();
   renderTabs();
   renderAlarm();
