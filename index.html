@@ -280,12 +280,14 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
   /* ---------- Workout data: Hunter's Day gym plan, Dec 4 2026 (Mon, Wed, Fri) ---------- */
   // unit: 'reps' | 'side' (reps per side) | 'sec' | 'secside' (seconds per side)
   // lo/hi: the rep target that progression works from (null = this exercise does not progress)
-  var REST_SEC = 90; // every rest between sets is 90 seconds
+  var REST_SEC = 90;       // rest after a set of a big lift
+  var REST_SMALL_SEC = 60; // rest after a set of a small lift, throw, bound or hold
+  var BIG = { pullup: 1, incline: 1, dbpress: 1, backsquat: 1, bbrdl: 1, sidelunge: 1, legpress: 1, chestpress: 1, dbrow: 1 };
   var SL = 'https://www.strengthlog.com/';
   var MS = 'https://www.muscleandstrength.com/exercises/';
   function X(id, name, spot, sets, aim, def, unit, weight, lo, hi, url) {
     return { id: id, name: name, spot: spot, sets: sets, aim: aim, def: def, unit: unit, weight: weight,
-             lo: lo, hi: hi, rest: sets > 1 ? REST_SEC : 0, url: url, tag: '' };
+             lo: lo, hi: hi, rest: sets > 1 ? (BIG[id] ? REST_SEC : REST_SMALL_SEC) : 0, url: url, tag: '' };
   }
   // Each block is one area of the gym: finish everything there, then walk to the next.
   var SIDE = 'Side area', RACK = 'Squat rack', MACH = 'Machines', DUMB = 'Dumbbells', CABLE = 'Cables';
@@ -608,7 +610,7 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
   document.getElementById('datel').textContent = 'Today is ' + todayLabel;
 
   var howEl = document.getElementById('how');
-  var HOW_GYM = "Enter your weight and reps, then tap Log set. The 90 second rest timer starts on its own. Stop every set short of failure. Each exercise shows today's target, built from your last session.";
+  var HOW_GYM = "Enter your weight and reps, then tap Log set. The rest timer starts on its own: 90 seconds after big lifts, 60 after small ones. Stop every set 1 to 2 reps short of failure. Each exercise shows today's target, built from your last session.";
   var HOW_STRETCH = 'Tap Start hold timer, get into position, and hold until the beeps. The timer runs each side for you. Stretches without a timer are done by feel: tap Done when you finish.';
 
   function renderTabs() {
