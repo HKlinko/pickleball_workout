@@ -277,66 +277,73 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
 (function () {
   'use strict';
 
-  /* ---------- Workout data: Hunter's Daily Essentials, Gym tab (Mon, Wed, Fri) ---------- */
+  /* ---------- Workout data: Hunter's Day gym plan, Dec 4 2026 (Mon, Wed, Fri) ---------- */
   // unit: 'reps' | 'side' (reps per side) | 'sec' | 'secside' (seconds per side)
   // lo/hi: the rep target that progression works from (null = this exercise does not progress)
   var REST_SEC = 90; // every rest between sets is 90 seconds
   var SL = 'https://www.strengthlog.com/';
+  var MS = 'https://www.muscleandstrength.com/exercises/';
   function X(id, name, spot, sets, aim, def, unit, weight, lo, hi, url) {
     return { id: id, name: name, spot: spot, sets: sets, aim: aim, def: def, unit: unit, weight: weight,
              lo: lo, hi: hi, rest: sets > 1 ? REST_SEC : 0, url: url, tag: '' };
   }
-  var SIDE = 'Side area', MAIN = 'Main area';
+  // Each block is one area of the gym: finish everything there, then walk to the next.
+  var SIDE = 'Side area', RACK = 'Squat rack', MACH = 'Machines', DUMB = 'Dumbbells', CABLE = 'Cables';
 
   var DAYS = [
     { id: 'mon', short: 'Mon', name: 'Monday', focus: 'Upper body', blocks: [
       { area: SIDE, items: [
-        X('mbthrow',  'Medicine ball rotational throw into a wall', 'Wall space', 3, '6 throws per side', 6, 'side', true, null, null, 'https://itfcoachingreview.com/index.php/journal/article/view/484')
+        X('mbthrow', 'Medicine ball rotational throw into a wall', 'Turf wall',            2, '5 throws per side', 5, 'side', true, null, null, 'https://itfcoachingreview.com/index.php/journal/article/view/484'),
+        X('mbslam',  'Medicine ball overhead slam',                'Turf, soft slam ball', 2, '6 slams',           6, 'reps', true, null, null, 'https://barbend.com/medicine-ball-slams'),
+        X('pullup',  'Pull-up',                                    'Squat rack bar',       4, '6–10 reps',         6, 'reps', true, 6,    10,   SL + 'pull-up/')
       ] },
-      { area: MAIN, items: [
-        X('incline',  'Incline dumbbell press',              'Dumbbells and bench', 4, '6–10 reps',  6,  'reps', true, 6,  10, SL + 'dumbbell-incline-press/'),
-        X('pulldown', 'Lat pulldown',                        'Machines',            3, '6–10 reps',  6,  'reps', true, 6,  10, SL + 'lat-pulldown-with-pronated-grip/'),
-        X('cablerow', 'Seated cable row',                    'Cables',              3, '8–12 reps',  8,  'reps', true, 8,  12, SL + 'cable-close-grip-seated-row/'),
-        X('dbpress',  'Dumbbell shoulder press',             'Dumbbells and bench', 3, '8–10 reps',  8,  'reps', true, 8,  10, SL + 'dumbbell-shoulder-press/'),
-        X('latraise', 'Dumbbell lateral raise',              'Dumbbells',           3, '12–15 reps', 12, 'reps', true, 12, 15, SL + 'dumbbell-lateral-raise/'),
-        X('extrot',   'Cable external shoulder rotation',    'Cables',              3, '12–15 reps', 12, 'reps', true, 12, 15, SL + 'cable-external-shoulder-rotation/'),
-        X('curl',     'Dumbbell curl',                       'Dumbbells',           3, '10–12 reps', 10, 'reps', true, 10, 12, SL + 'dumbbell-curl/'),
-        X('pushdown', 'Triceps pushdown with rope',          'Cables',              3, '10–12 reps', 10, 'reps', true, 10, 12, SL + 'tricep-pushdown-with-rope/'),
-        X('wristext', 'Dumbbell wrist extension, palm down', 'Dumbbells',           3, '10–20 reps', 10, 'reps', true, 10, 20, SL + 'dumbbell-wrist-extension/')
+      { area: DUMB, items: [
+        X('incline',    'Incline dumbbell press',                          'Bench',          4, '6–10 reps',          6,  'reps', true, 6,  10, SL + 'dumbbell-incline-press/'),
+        X('dbpress',    'Dumbbell shoulder press',                         'Bench, upright', 3, '8–10 reps',          8,  'reps', true, 8,  10, SL + 'dumbbell-shoulder-press/'),
+        X('curl',       'Dumbbell curl',                                   'Standing',       3, '10–12 reps',         10, 'reps', true, 10, 12, SL + 'dumbbell-curl/'),
+        X('wristext',   'Dumbbell wrist extension, palm down',             'Seated',         2, '12–15 reps per arm', 12, 'side', true, 12, 15, SL + 'dumbbell-wrist-extension/'),
+        X('forearmrot', 'Dumbbell forearm rotation, palm up to palm down', 'Seated',         2, '10–12 reps per arm', 10, 'side', true, 10, 12, 'https://www.massgeneral.org/assets/MGH/pdf/orthopaedics/sports-medicine/physical-therapy/mass-general-wrist-and-elbow-strengthening-exercises.pdf')
+      ] },
+      { area: CABLE, items: [
+        X('xraise',   'Cross-body cable raise, one arm',  'Pulley low',          3, '12–15 reps per arm', 12, 'side', true, 12, 15, MS + 'one-arm-cable-lateral-raise.html'),
+        X('extrot',   'Cable external shoulder rotation', 'Pulley elbow height', 2, '12–15 reps per arm', 12, 'side', true, 12, 15, SL + 'cable-external-shoulder-rotation/'),
+        X('pushdown', 'Triceps pushdown with rope',       'Pulley high',         3, '10–12 reps',         10, 'reps', true, 10, 12, SL + 'tricep-pushdown-with-rope/')
       ] }
     ] },
 
     { id: 'wed', short: 'Wed', name: 'Wednesday', focus: 'Lower body and power', blocks: [
-      { area: SIDE, items: [
-        X('bound',     'Lateral bound, stick each landing',                  'Turf',         3, '5 per side',                               5,  'side',    false, null, null, SL + 'lateral-bound/'),
-        X('slsquat',   'Single-leg goblet squat, then jumps on the same leg', 'Free weights', 3, '6 squats, then 4–6 jumps, per side', 6,  'side',    true,  6,    6,    'https://www.thedinkpickleball.com/contrast-training-for-pickleball-building-strength-power-that-translates-to-the-court/'),
-        X('bbrdl',     'Barbell Romanian deadlift',                          'Squat rack',   3, '6–8 reps',                            6,  'reps',    true,  6,    8,    SL + 'barbell-hamstring-exercises/'),
-        X('sidelunge', 'Side lunge, holding a dumbbell',                     'Free weights', 3, '8 reps per side',                          8,  'side',    true,  8,    8,    SL + 'side-lunges-bodyweight/'),
-        X('calf',      'Standing calf raise',                                'Squat rack',   3, '10–12 reps',                          10, 'reps',    true,  10,   12,   SL + 'standing-calf-raise/'),
-        X('copen',     'Copenhagen plank',                                   'Mats',         2, '20–30 sec per side',                  20, 'secside', false, 20,   30,   SL + 'copenhagen-plank/'),
-        X('sideplank', 'Side plank',                                         'Mats',         2, '30 sec per side',                          30, 'secside', false, null, null, SL + 'side-plank/')
+      { area: RACK, items: [
+        X('bound',     'Lateral bound, stick each landing',     'Turf by the rack', 3, '4 per side',         4,  'side',    false, null, null, SL + 'lateral-bound/'),
+        X('backsquat', 'Barbell squat',                         'Squat rack',       4, '5–8 reps',           5,  'reps',    true,  5,    8,    SL + 'squat/'),
+        X('bbrdl',     'Barbell Romanian deadlift',             'Squat rack',       3, '6–10 reps',          6,  'reps',    true,  6,    10,   SL + 'romanian-deadlift/'),
+        X('sidelunge', 'Side lunge, holding a goblet weight',   'By the rack',      3, '8 reps per side',    8,  'side',    true,  8,    8,    SL + 'side-lunges-bodyweight/'),
+        X('calf',      'Standing calf raise, bar on your back', 'Squat rack',       3, '10–15 reps',         10, 'reps',    true,  10,   15,   SL + 'barbell-standing-calf-raise/'),
+        X('copen',     'Copenhagen plank',                      'Mat by the rack',  2, '20–30 sec per side', 20, 'secside', false, 20,   30,   SL + 'copenhagen-plank/')
       ] },
-      { area: MAIN, items: [
-        X('legcurl',  'Seated leg curl',   'Machines', 3, '8–10 reps',  8,  'reps', true, 8,  10, SL + 'seated-leg-curl/'),
-        X('seatcalf', 'Seated calf raise', 'Machines', 2, '12–15 reps', 12, 'reps', true, 12, 15, SL + 'seated-calf-raise/')
+      { area: CABLE, items: [
+        X('chop',   'Low-to-high cable chop', 'Pulley low',          3, '10 reps per side', 10, 'side', true, 10, 10, SL + 'cable-machine-wood-chop-low-to-high/'),
+        X('crunch', 'Cable crunch',           'Pulley high',         3, '10–15 reps',       10, 'reps', true, 10, 15, SL + 'cable-crunch/'),
+        X('pallof', 'Pallof press',           'Pulley chest height', 2, '10 reps per side', 10, 'side', true, 10, 10, SL + 'pallof-press/')
       ] }
     ] },
 
     { id: 'fri', short: 'Fri', name: 'Friday', focus: 'Full body', blocks: [
-      { area: SIDE, items: [
-        X('backsquat', 'Barbell back squat', 'Squat rack',        3, '8–12 reps',  8,  'reps', true, 8,  12, SL + 'squat/'),
-        X('hipthrust', 'Hip thrust',         'Barbell and bench', 3, '10–12 reps', 10, 'reps', true, 10, 12, SL + 'hip-thrust/')
+      { area: MACH, items: [
+        X('legpress', 'Leg press',         'Leg press',    3, '8–12 reps',  8,  'reps', true, 8,  12, SL + 'leg-press/'),
+        X('legcurl',  'Seated leg curl',   'Leg curl',     2, '8–12 reps',  8,  'reps', true, 8,  12, SL + 'seated-leg-curl/'),
+        X('seatcalf', 'Seated calf raise', 'Calf machine', 3, '12–15 reps', 12, 'reps', true, 12, 15, SL + 'seated-calf-raise/')
       ] },
-      { area: MAIN, items: [
-        X('chestpress',  'Dumbbell chest press',                        'Dumbbells and bench', 3, '8–12 reps',  8,  'reps', true, 8,  12, SL + 'dumbbell-chest-press/'),
-        X('dbrow',       'Dumbbell row',                                'Dumbbells and bench', 3, '8–12 reps',  8,  'reps', true, 8,  12, SL + 'dumbbell-row/'),
-        X('ncpulldown',  'Neutral close-grip lat pulldown',             'Machines',            3, '8–12 reps',  8,  'reps', true, 8,  12, SL + 'neutral-close-grip-lat-pulldown/'),
-        X('fly',         'Standing cable chest fly',                    'Cables',              2, '12–15 reps', 12, 'reps', true, 12, 15, SL + 'standing-cable-chest-fly/'),
-        X('latraise',    'Dumbbell lateral raise',                      'Dumbbells',           3, '12–20 reps', 12, 'reps', true, 12, 20, SL + 'dumbbell-lateral-raise/'),
-        X('revfly',      'Reverse dumbbell fly',                        'Dumbbells',           3, '12–15 reps', 12, 'reps', true, 12, 15, SL + 'reverse-dumbbell-flyes/'),
-        X('inclinecurl', 'Incline dumbbell curl',                       'Dumbbells and bench', 3, '10–12 reps', 10, 'reps', true, 10, 12, SL + 'incline-dumbbell-curl/'),
-        X('ohtri',       'Overhead cable triceps extension',            'Cables',              3, '10–12 reps', 10, 'reps', true, 10, 12, SL + 'overhead-cable-triceps-extension/'),
-        X('extrot',      'Cable external shoulder rotation, both arms', 'Cables',              2, '15 reps',         15, 'reps', true, 15, 15, SL + 'cable-external-shoulder-rotation/')
+      { area: DUMB, items: [
+        X('chestpress',  'Dumbbell chest press',            'Flat bench',    4, '8–12 reps',          8,  'reps', true, 8,  12, SL + 'dumbbell-chest-press/'),
+        X('dbrow',       'Dumbbell row, hand on the bench', 'Flat bench',    4, '8–12 reps per arm',  8,  'reps', true, 8,  12, SL + 'dumbbell-row/'),
+        X('latraise',    'Dumbbell lateral raise',          'Standing',      3, '12–20 reps',         12, 'reps', true, 12, 20, SL + 'dumbbell-lateral-raise/'),
+        X('inclinecurl', 'Incline dumbbell curl',           'Incline bench', 2, '10–12 reps',         10, 'reps', true, 10, 12, SL + 'incline-dumbbell-curl/'),
+        X('wristcurl',   'Dumbbell wrist curl, palm up',    'Seated',        2, '12–15 reps per arm', 12, 'side', true, 12, 15, SL + 'dumbbell-wrist-curl/')
+      ] },
+      { area: CABLE, items: [
+        X('lhfly',    'Low-to-high cable fly, one arm',   'Pulley low',  2, '12–15 reps per arm', 12, 'side', true, 12, 15, MS + 'cable-lower-chest-raise.html'),
+        X('facepull', 'Face pull with rope',              'Pulley high', 3, '12–15 reps',         12, 'reps', true, 12, 15, SL + 'face-pull/'),
+        X('ohtri',    'Overhead cable triceps extension', 'Pulley low',  3, '10–12 reps',         10, 'reps', true, 10, 12, SL + 'overhead-cable-triceps-extension/')
       ] }
     ] }
   ];
@@ -348,9 +355,8 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
   var STARTS = {
     'wed:sidelunge': { w: 45, est: false },
     'wed:calf':      { w: 45, est: false },
-    'wed:slsquat':   { w: 15, est: true },
     'wed:bbrdl':     { w: 95, est: true },
-    'fri:backsquat': { w: 95, est: true },
+    'wed:backsquat': { w: 95, est: true },
     'fri:dbrow':     { w: 40, est: false }
   };
 
