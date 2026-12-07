@@ -86,6 +86,8 @@ h1{font-family:var(--font-display);font-weight:700;font-size:34px;line-height:1.
 .bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
 .bar span{display:block;height:100%;width:0;background:var(--good);border-radius:5px;transition:width .25s ease}
 #ptext{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.streak{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.streak span{font-weight:500;color:var(--muted)}
 
 .alarm{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
 .alarmrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
@@ -220,6 +222,7 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
   <header class="top">
     <p class="date" id="datel">Today</p>
     <h1>Pickleball Workouts</h1>
+    <p class="streak" id="streak"></p>
     <nav class="days" id="days" aria-label="Workout day"></nav>
     <p class="focus" id="focus"></p>
     <div class="bar" aria-hidden="true"><span id="pfill"></span></div>
@@ -853,6 +856,7 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
   }
 
   function render() {
+    renderStreak();
     if (view === 'stretch') { renderStretch(); return; }
     howEl.textContent = HOW_GYM;
     var day = DAY_BY_ID[activeDay];
@@ -1211,6 +1215,55 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
     var d = new Date(ms), hh = d.getHours(), mm = d.getMinutes();
     return ((hh % 12) || 12) + ':' + p2(mm) + (hh >= 12 ? ' pm' : ' am');
   }
+  /* ---------- Gym streak: weeks in a row with at least one gym day ---------- */
+  // A gym day is any date with at least one logged set, or a finished workout in the history.
+  // Weeks run Monday to Sunday. The current week does not break the streak until it is over.
+  function weekKey(d) {   // the Monday of d's week, as YYYY-MM-DD
+    var m = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7));
+    return m.getFullYear() + '-' + p2(m.getMonth() + 1) + '-' + p2(m.getDate());
+  }
+  function gymWeeks() {
+    var weeks = {};
+    function addDate(str) {
+      var q = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str);
+      if (q) weeks[weekKey(new Date(+q[1], +q[2] - 1, +q[3]))] = true;
+    }
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!k || k.indexOf('pw-log:') !== 0) continue;
+        var o = readJSON(k);
+        if (!o || !o.logs || typeof o.logs !== 'object') continue;
+        for (var id in o.logs) {
+          if (Array.isArray(o.logs[id]) && o.logs[id].length) { addDate(k.slice(k.lastIndexOf(':') + 1)); break; }
+        }
+      }
+    } catch (e) { /* storage unavailable */ }
+    hist.list.forEach(function (x) {
+      if (x && x.unit !== 'stretches' && typeof x.at === 'number' && x.done > 0) weeks[weekKey(new Date(x.at))] = true;
+    });
+    if (anyLogged()) weeks[weekKey(now)] = true;
+    return weeks;
+  }
+  function gymStreak() {
+    var weeks = gymWeeks();
+    var d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var thisWeek = !!weeks[weekKey(d)];
+    if (!thisWeek) d.setDate(d.getDate() - 7);
+    var n = 0;
+    while (weeks[weekKey(d)] && n < 520) { n += 1; d.setDate(d.getDate() - 7); }
+    return { n: n, thisWeek: thisWeek };
+  }
+  function renderStreak() {
+    var el = document.getElementById('streak');
+    if (!el) return;
+    var s = gymStreak();
+    var head = 'Gym streak: ' + s.n + (s.n === 1 ? ' week' : ' weeks') + (s.n > 1 ? ' in a row' : '');
+    var tail = s.n === 0 ? 'Log one set this week to start it.'
+      : (s.thisWeek ? 'This week is in.' : 'Get one gym day in by Sunday to keep it.');
+    el.innerHTML = esc(head) + ' <span>· ' + esc(tail) + '</span>';
+  }
+
   function syncHistory() {
     var key = activeDay + ':' + today;
     var list = hist.list.filter(function (x) { return x && x.key !== key; });
