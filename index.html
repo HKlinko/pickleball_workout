@@ -294,10 +294,6 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
 
   var DAYS = [
     { id: 'mon', short: 'Mon', name: 'Monday', focus: 'Upper body', blocks: [
-      { area: SIDE, items: [
-        X('mbthrow', 'Medicine ball rotational throw into a wall', 'Turf wall',            2, '5 throws per side', 5, 'side', true, null, null, 'https://itfcoachingreview.com/index.php/journal/article/view/484'),
-        X('mbslam',  'Medicine ball overhead slam',                'Turf, soft slam ball', 2, '6 slams',           6, 'reps', true, null, null, 'https://barbend.com/medicine-ball-slams')
-      ] },
       { area: MACH, items: [
         X('pulldown', 'Lat pulldown', 'Lat pulldown machine', 3, '6–10 reps', 6, 'reps', true, 6, 10, SL + 'lat-pulldown-with-pronated-grip/')
       ] },
@@ -309,9 +305,11 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
         X('forearmrot', 'Dumbbell forearm rotation, palm up to palm down', 'Seated',         2, '10–12 reps per arm', 10, 'side', true, 10, 12, 'https://www.massgeneral.org/assets/MGH/pdf/orthopaedics/sports-medicine/physical-therapy/mass-general-wrist-and-elbow-strengthening-exercises.pdf')
       ] },
       { area: CABLE, items: [
-        X('xraise',   'Cross-body cable raise, one arm',  'Pulley low',          3, '12–15 reps per arm', 12, 'side', true, 12, 15, MS + 'one-arm-cable-lateral-raise.html'),
-        X('extrot',   'Cable external shoulder rotation', 'Pulley elbow height', 2, '12–15 reps per arm', 12, 'side', true, 12, 15, SL + 'cable-external-shoulder-rotation/'),
-        X('pushdown', 'Triceps pushdown with rope',       'Pulley high',         3, '10–12 reps',         10, 'reps', true, 10, 12, SL + 'tricep-pushdown-with-rope/')
+        X('cablerot', 'Fast cable rotation, arms straight', 'Pulley chest height', 2, '8 reps per side',    8,  'side', true, 8,  8,  SL + 'horizontal-wood-chop-with-cable/'),
+        X('extrot',   'Cable external shoulder rotation',   'Pulley elbow height', 2, '12–15 reps per arm', 12, 'side', true, 12, 15, SL + 'cable-external-shoulder-rotation/'),
+        X('xraise',   'Cross-body cable raise, one arm',    'Pulley low',          3, '12–15 reps per arm', 12, 'side', true, 12, 15, MS + 'one-arm-cable-lateral-raise.html'),
+        X('sapull',   'Straight-arm cable pulldown',        'Pulley high, rope',   2, '10–12 reps',         10, 'reps', true, 10, 12, SL + 'straight-arm-lat-pulldown/'),
+        X('pushdown', 'Triceps pushdown with rope',         'Pulley high, rope',   3, '10–12 reps',         10, 'reps', true, 10, 12, SL + 'tricep-pushdown-with-rope/')
       ] }
     ] },
 
@@ -352,16 +350,43 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
     ] }
   ];
 
-  // Starting weights taken from Hunter's Nov 30 session (the first, made-up lower-body workout):
+  // Starting weights. The only lifts on record are Hunter's Nov 30 session (the first, made-up lower-body workout):
   // goblet squat 45 lb x 8,8,8 | lateral lunge 45 lb x 7,8 | single-leg RDL 35 lb x 8,8 |
-  // single-arm dumbbell row 40 lb x 10,10,9 | standing calf raise 45 lb x 12.
-  // est: true = a different lift, so the number is a cautious estimate, not something he lifted.
+  // single-arm dumbbell row 40 lb x 10,10,9 | standing calf raise 45 lb x 12. He weighs 175 lb.
+  // est: false = a weight he actually lifted. est: true = a rough estimate scaled from those lifts and his
+  // bodyweight, set on the cautious side. Dumbbell numbers are per hand. A start only shows until the
+  // exercise has a logged session; after that the plan works from his own numbers.
+  function E(w) { return { w: w, est: true }; }
   var STARTS = {
-    'wed:sidelunge': { w: 45, est: false },
-    'wed:calf':      { w: 45, est: false },
-    'wed:bbrdl':     { w: 95, est: true },
-    'wed:backsquat': { w: 95, est: true },
-    'fri:dbrow':     { w: 40, est: false }
+    'mon:pulldown':   E(90),
+    'mon:incline':    E(35),
+    'mon:dbpress':    E(25),
+    'mon:curl':       E(20),
+    'mon:wristext':   E(8),
+    'mon:forearmrot': E(8),
+    'mon:cablerot':   E(20),
+    'mon:extrot':     E(5),
+    'mon:xraise':     E(7.5),
+    'mon:sapull':     E(30),
+    'mon:pushdown':   E(40),
+    'wed:backsquat':  E(95),
+    'wed:bbrdl':      E(95),
+    'wed:sidelunge':  { w: 45, est: false },
+    'wed:calf':       { w: 45, est: false },
+    'wed:chop':       E(20),
+    'wed:crunch':     E(50),
+    'wed:pallof':     E(20),
+    'fri:legpress':   E(180),
+    'fri:legcurl':    E(70),
+    'fri:seatcalf':   E(45),
+    'fri:chestpress': E(40),
+    'fri:dbrow':      { w: 40, est: false },
+    'fri:latraise':   E(10),
+    'fri:inclinecurl':E(15),
+    'fri:wristcurl':  E(15),
+    'fri:lhfly':      E(10),
+    'fri:facepull':   E(30),
+    'fri:ohtri':      E(30)
   };
 
   /* ---------- Night stretch: Hunter's Daily Essentials, Stretching tab (10:00 pm, about 18 minutes) ---------- */
@@ -570,7 +595,7 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
       if (st) {
         return { seeded: false, hasW: true, w: st.w, targets: targets,
           text: st.est
-            ? 'First time: start around ' + num(st.w) + ' lb. That is a cautious estimate from your Nov 30 session, so adjust it if it feels off.'
+            ? 'First time: start around ' + num(st.w) + ' lb. That is a rough estimate from the few lifts you have logged, so adjust it if it feels off.'
             : 'First time: start at ' + num(st.w) + ' lb, the weight you used on Nov 30.' };
       }
       return { seeded: false, hasW: false, w: null, targets: targets,
