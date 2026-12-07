@@ -294,6 +294,9 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
 
   var DAYS = [
     { id: 'mon', short: 'Mon', name: 'Monday', focus: 'Upper body', blocks: [
+      { area: RACK, items: [
+        X('landmine', 'Landmine rotation', 'Rack landmine, log bar + plates', 2, '8 reps per side', 8, 'side', true, 8, 8, SL + 'landmine-rotation/')
+      ] },
       { area: MACH, items: [
         X('pulldown', 'Lat pulldown', 'Lat pulldown machine', 3, '6–10 reps', 6, 'reps', true, 6, 10, SL + 'lat-pulldown-with-pronated-grip/')
       ] },
@@ -305,7 +308,6 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
         X('forearmrot', 'Dumbbell forearm rotation, palm up to palm down', 'Seated',         2, '10–12 reps per arm', 10, 'side', true, 10, 12, 'https://www.massgeneral.org/assets/MGH/pdf/orthopaedics/sports-medicine/physical-therapy/mass-general-wrist-and-elbow-strengthening-exercises.pdf')
       ] },
       { area: CABLE, items: [
-        X('cablerot', 'Fast cable rotation, arms straight', 'Pulley chest height', 2, '8 reps per side',    8,  'side', true, 8,  8,  SL + 'horizontal-wood-chop-with-cable/'),
         X('extrot',   'Cable external shoulder rotation',   'Pulley elbow height', 2, '12–15 reps per arm', 12, 'side', true, 12, 15, SL + 'cable-external-shoulder-rotation/'),
         X('xraise',   'Cross-body cable raise, one arm',    'Pulley low',          3, '12–15 reps per arm', 12, 'side', true, 12, 15, MS + 'one-arm-cable-lateral-raise.html'),
         X('sapull',   'Straight-arm cable pulldown',        'Pulley high, rope',   2, '10–12 reps',         10, 'reps', true, 10, 12, SL + 'straight-arm-lat-pulldown/'),
@@ -364,7 +366,7 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
     'mon:curl':       E(20),
     'mon:wristext':   E(8),
     'mon:forearmrot': E(8),
-    'mon:cablerot':   E(20),
+    'mon:landmine':   E(45),   // the empty bar
     'mon:extrot':     E(5),
     'mon:xraise':     E(7.5),
     'mon:sapull':     E(30),
