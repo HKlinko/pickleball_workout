@@ -282,7 +282,7 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
   // lo/hi: the rep target that progression works from (null = this exercise does not progress)
   var REST_SEC = 90;       // rest after a set of a big lift
   var REST_SMALL_SEC = 60; // rest after a set of a small lift, throw, bound or hold
-  var BIG = { pullup: 1, incline: 1, dbpress: 1, backsquat: 1, bbrdl: 1, sidelunge: 1, legpress: 1, chestpress: 1, dbrow: 1 };
+  var BIG = { pulldown: 1, incline: 1, dbpress: 1, backsquat: 1, bbrdl: 1, sidelunge: 1, legpress: 1, chestpress: 1, dbrow: 1 };
   var SL = 'https://www.strengthlog.com/';
   var MS = 'https://www.muscleandstrength.com/exercises/';
   function X(id, name, spot, sets, aim, def, unit, weight, lo, hi, url) {
@@ -296,8 +296,10 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
     { id: 'mon', short: 'Mon', name: 'Monday', focus: 'Upper body', blocks: [
       { area: SIDE, items: [
         X('mbthrow', 'Medicine ball rotational throw into a wall', 'Turf wall',            2, '5 throws per side', 5, 'side', true, null, null, 'https://itfcoachingreview.com/index.php/journal/article/view/484'),
-        X('mbslam',  'Medicine ball overhead slam',                'Turf, soft slam ball', 2, '6 slams',           6, 'reps', true, null, null, 'https://barbend.com/medicine-ball-slams'),
-        X('pullup',  'Pull-up',                                    'Squat rack bar',       3, '6–10 reps',         6, 'reps', true, 6,    10,   SL + 'pull-up/')
+        X('mbslam',  'Medicine ball overhead slam',                'Turf, soft slam ball', 2, '6 slams',           6, 'reps', true, null, null, 'https://barbend.com/medicine-ball-slams')
+      ] },
+      { area: MACH, items: [
+        X('pulldown', 'Lat pulldown', 'Lat pulldown machine', 3, '6–10 reps', 6, 'reps', true, 6, 10, SL + 'lat-pulldown-with-pronated-grip/')
       ] },
       { area: DUMB, items: [
         X('incline',    'Incline dumbbell press',                          'Bench',          3, '6–10 reps',          6,  'reps', true, 6,  10, SL + 'dumbbell-incline-press/'),
