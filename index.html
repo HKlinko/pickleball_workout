@@ -297,10 +297,10 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
       { area: SIDE, items: [
         X('mbthrow', 'Medicine ball rotational throw into a wall', 'Turf wall',            2, '5 throws per side', 5, 'side', true, null, null, 'https://itfcoachingreview.com/index.php/journal/article/view/484'),
         X('mbslam',  'Medicine ball overhead slam',                'Turf, soft slam ball', 2, '6 slams',           6, 'reps', true, null, null, 'https://barbend.com/medicine-ball-slams'),
-        X('pullup',  'Pull-up',                                    'Squat rack bar',       4, '6–10 reps',         6, 'reps', true, 6,    10,   SL + 'pull-up/')
+        X('pullup',  'Pull-up',                                    'Squat rack bar',       3, '6–10 reps',         6, 'reps', true, 6,    10,   SL + 'pull-up/')
       ] },
       { area: DUMB, items: [
-        X('incline',    'Incline dumbbell press',                          'Bench',          4, '6–10 reps',          6,  'reps', true, 6,  10, SL + 'dumbbell-incline-press/'),
+        X('incline',    'Incline dumbbell press',                          'Bench',          3, '6–10 reps',          6,  'reps', true, 6,  10, SL + 'dumbbell-incline-press/'),
         X('dbpress',    'Dumbbell shoulder press',                         'Bench, upright', 3, '8–10 reps',          8,  'reps', true, 8,  10, SL + 'dumbbell-shoulder-press/'),
         X('curl',       'Dumbbell curl',                                   'Standing',       3, '10–12 reps',         10, 'reps', true, 10, 12, SL + 'dumbbell-curl/'),
         X('wristext',   'Dumbbell wrist extension, palm down',             'Seated',         2, '12–15 reps per arm', 12, 'side', true, 12, 15, SL + 'dumbbell-wrist-extension/'),
@@ -316,7 +316,7 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
     { id: 'wed', short: 'Wed', name: 'Wednesday', focus: 'Lower body and power', blocks: [
       { area: RACK, items: [
         X('bound',     'Lateral bound, stick each landing',     'Turf by the rack', 3, '4 per side',         4,  'side',    false, null, null, SL + 'lateral-bound/'),
-        X('backsquat', 'Barbell squat',                         'Squat rack',       4, '5–8 reps',           5,  'reps',    true,  5,    8,    SL + 'squat/'),
+        X('backsquat', 'Barbell squat',                         'Squat rack',       3, '5–8 reps',           5,  'reps',    true,  5,    8,    SL + 'squat/'),
         X('bbrdl',     'Barbell Romanian deadlift',             'Squat rack',       3, '6–10 reps',          6,  'reps',    true,  6,    10,   SL + 'romanian-deadlift/'),
         X('sidelunge', 'Side lunge, holding a goblet weight',   'By the rack',      3, '8 reps per side',    8,  'side',    true,  8,    8,    SL + 'side-lunges-bodyweight/'),
         X('calf',      'Standing calf raise, bar on your back', 'Squat rack',       3, '10–15 reps',         10, 'reps',    true,  10,   15,   SL + 'barbell-standing-calf-raise/'),
@@ -336,8 +336,8 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
         X('seatcalf', 'Seated calf raise', 'Calf machine', 3, '12–15 reps', 12, 'reps', true, 12, 15, SL + 'seated-calf-raise/')
       ] },
       { area: DUMB, items: [
-        X('chestpress',  'Dumbbell chest press',            'Flat bench',    4, '8–12 reps',          8,  'reps', true, 8,  12, SL + 'dumbbell-chest-press/'),
-        X('dbrow',       'Dumbbell row, hand on the bench', 'Flat bench',    4, '8–12 reps per arm',  8,  'reps', true, 8,  12, SL + 'dumbbell-row/'),
+        X('chestpress',  'Dumbbell chest press',            'Flat bench',    3, '8–12 reps',          8,  'reps', true, 8,  12, SL + 'dumbbell-chest-press/'),
+        X('dbrow',       'Dumbbell row, hand on the bench', 'Flat bench',    3, '8–12 reps per arm',  8,  'reps', true, 8,  12, SL + 'dumbbell-row/'),
         X('latraise',    'Dumbbell lateral raise',          'Standing',      3, '12–20 reps',         12, 'reps', true, 12, 20, SL + 'dumbbell-lateral-raise/'),
         X('inclinecurl', 'Incline dumbbell curl',           'Incline bench', 2, '10–12 reps',         10, 'reps', true, 10, 12, SL + 'incline-dumbbell-curl/'),
         X('wristcurl',   'Dumbbell wrist curl, palm up',    'Seated',        2, '12–15 reps per arm', 12, 'side', true, 12, 15, SL + 'dumbbell-wrist-curl/')
@@ -515,6 +515,36 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
   // Rule from the Gym plan: add load once you beat the rep target by 1 rep on every set.
   // Until then, aim for one more rep per set than last time. After a load increase, reps restart
   // at the bottom of the range. Holds without weight build 5 sec at a time to the top of the range.
+  // Only the sets the plan asks for count: after a lift drops from 4 sets to 3, last session's 4th set is ignored.
+  // Too heavy last time (any set under the bottom of the range): the weight comes down to one that should
+  // reach the range, estimated from each set's weight and reps (Epley: max = weight x (1 + reps / 30)).
+  function weightStep(w) { return w <= 20 ? 2.5 : 5; }
+  function lighterPlan(ex, old) {
+    var lo = ex.lo, hi = ex.hi, maxEst = null, short = false, sameW = true, firstW = null, topW = null;
+    old.forEach(function (s) {
+      if (s.w == null || !(s.w > 0) || !(s.r >= 0)) return;
+      if (firstW == null) firstW = s.w; else if (s.w !== firstW) sameW = false;
+      if (topW == null || s.w > topW) topW = s.w;
+      var est = s.w * (1 + s.r / 30);                 // this set's estimated one-rep max
+      if (maxEst == null || est < maxEst) maxEst = est;   // keep the most tired set, so every set should land in range
+      if (s.r < lo) short = true;
+    });
+    if (!short || maxEst == null) return null;
+    var fit = maxEst / (1 + lo / 30);                 // the weight that should give lo reps on that set
+    var st = weightStep(fit);
+    var w = Math.max(st, Math.floor(fit / st) * st);  // heaviest weight on the rack that should still reach lo
+    if (30 * (maxEst / w - 1) > hi) w = Math.max(st, Math.round(fit / st) * st);   // a full step down overshoots the range
+    if (w >= topW) return null;   // within a rep or two at this weight: keep it and build reps
+    var targets = [], i;
+    for (i = 0; i < ex.sets; i++) targets.push(lo);
+    var last = sameW
+      ? old.map(function (s) { return num(s.r); }).join(', ') + ' at ' + num(firstW) + ' lb'
+      : old.map(function (s) { return (s.w == null ? 'BW' : num(s.w) + ' lb') + ' × ' + num(s.r); }).join(', ');
+    var range = lo === ex.hi ? String(lo) : lo + ' to ' + ex.hi;
+    return { seeded: true, hasW: true, w: w, targets: targets, lighter: true,
+      text: 'Today: about ' + num(w) + ' lb, aim for ' + lo + ' or more on every set. Last time: ' + last +
+        ', short of the ' + range + ' range, so the weight comes down. Use the closest weight your gym has.' };
+  }
   function prevSets(ex) {
     return (prev && Array.isArray(prev.logs[ex.id])) ? prev.logs[ex.id].slice(0, ex.sets) : [];
   }
@@ -557,6 +587,8 @@ h2{font-family:var(--font-display);font-weight:700;font-size:25px;line-height:1.
           ? 'Today: ' + hi + u + ' each set again. You are at the top of the range, so stay there.'
           : 'Today: aim for ' + targets.join(', ') + u + '. Last time: ' + lastTxt + '.' };
     }
+    var lighter = lighterPlan(ex, old);
+    if (lighter) return lighter;
     var cap = hi + 1;   // beating the target by 1
     var topW = prevTopW(ex);
     var beat = old.length >= ex.sets && old.every(function (s) { return s.r >= cap; });
